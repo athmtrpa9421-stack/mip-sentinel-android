@@ -42,6 +42,10 @@ jobs:
           fi
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           echo "Found app source at: $APP_DIR"
+          mkdir -p "$APP_DIR/src/data"
+          cp "$GITHUB_WORKSPACE/src/data/lawsData.ts" "$APP_DIR/src/data/lawsData.ts"
+          test -s "$APP_DIR/src/data/lawsData.ts"
+          echo "Restored src/data/lawsData.ts from repository support file"
 
       - name: Inspect source ZIP contents
         if: always()
