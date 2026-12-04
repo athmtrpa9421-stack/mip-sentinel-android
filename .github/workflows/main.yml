@@ -43,6 +43,37 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
           echo "Found app source at: $APP_DIR"
 
+      - name: Inspect source ZIP contents
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          unzip -Z1 "untitled (2).zip" > diagnostics/zip-file-list.txt
+          find source -type f | sort > diagnostics/extracted-file-list.txt
+          {
+            echo "ZIP archive: untitled (2).zip"
+            echo "App package.json:"
+            find source -type f -name package.json -not -path '*/node_modules/*' -print
+            echo
+            echo "laws-related paths in ZIP:"
+            grep -iE 'laws?data|law|compendium' diagnostics/zip-file-list.txt || true
+            echo
+            echo "Expected import target:"
+            grep -F 'src/data/lawsData.ts' diagnostics/zip-file-list.txt || true
+            echo
+            echo "Extracted src/data directories:"
+            find source -type d -path '*/src/data' -print
+          } > diagnostics/summary.txt
+          cat diagnostics/summary.txt
+
+      - name: Upload source diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIP-SENTINEL-source-diagnostics
+          path: diagnostics/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Install dependencies and build web app
         working-directory: ${{ env.APP_DIR }}
         run: |
