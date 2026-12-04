@@ -22,7 +22,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: ""
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -47,13 +46,13 @@ jobs:
       - name: Install dependencies and build web app
         working-directory: ${{ env.APP_DIR }}
         run: |
-          npm install
+          npm install --legacy-peer-deps
           npm run build
 
       - name: Prepare Capacitor Android project
         working-directory: ${{ env.APP_DIR }}
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.mipsentinel.app",
