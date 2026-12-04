@@ -1,1 +1,81 @@
+name: Build Android APK
 
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "untitled (2).zip"
+      - ".github/workflows/main.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build MIP SENTINEL APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: ""
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Extract source ZIP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir -p source
+          unzip -q "untitled (2).zip" -d source
+          APP_DIR="$(dirname "$(find "$GITHUB_WORKSPACE/source" -type f -name package.json -not -path '*/node_modules/*' | head -n 1)")"
+          if [ -z "$APP_DIR" ] || [ "$APP_DIR" = "." ]; then
+            echo "ERROR: package.json was not found inside untitled (2).zip"
+            exit 1
+          fi
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          echo "Found app source at: $APP_DIR"
+
+      - name: Install dependencies and build web app
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          npm install
+          npm run build
+
+      - name: Prepare Capacitor Android project
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.mipsentinel.app",
+            "appName": "MIP SENTINEL",
+            "webDir": "dist"
+          }
+          EOF
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: ${{ env.APP_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIP-SENTINEL-debug-APK
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
