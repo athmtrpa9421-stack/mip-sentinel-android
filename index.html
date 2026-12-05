@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <script>
+      // AI Studio iFrame Dev Environment: Vite HMR is disabled in this environment.
+      // Provide an immediate open mock WebSocket for vite-hmr so @vite/client skips connection error polling.
+      (function() {
+        var OrigWS = window.WebSocket;
+        if (!OrigWS) return;
+
+        function DummyHmrWebSocket(url, protocols) {
+          this.url = String(url);
+          this.protocols = protocols;
+          this.readyState = 1; // WebSocket.OPEN
+          this.listeners = {};
+          this.OPEN = 1;
+          this.CLOSED = 3;
+        }
+        DummyHmrWebSocket.prototype.addEventListener = function(type, listener) {
+          if (!this.listeners[type]) this.listeners[type] = [];
+          this.listeners[type].push(listener);
+        };
+        DummyHmrWebSocket.prototype.removeEventListener = function(type, listener) {
+          if (!this.listeners[type]) return;
+          this.listeners[type] = this.listeners[type].filter(function(l) { return l !== listener; });
+        };
+        DummyHmrWebSocket.prototype.send = function() {};
+        DummyHmrWebSocket.prototype.close = function() {
+          this.readyState = 3;
+        };
+        DummyHmrWebSocket.prototype.dispatchEvent = function() { return true; };
+
+        DummyHmrWebSocket.CONNECTING = 0;
+        DummyHmrWebSocket.OPEN = 1;
+        DummyHmrWebSocket.CLOSING = 2;
+        DummyHmrWebSocket.CLOSED = 3;
+
+        window.WebSocket = function(url, protocols) {
+          var isHmr = (protocols === 'vite-hmr') ||
+                      (Array.isArray(protocols) && protocols.indexOf('vite-hmr') !== -1) ||
+                      (typeof url === 'string' && (url.indexOf('vite-hmr') !== -1 || url.indexOf('token=') !== -1));
+          if (isHmr) {
+            return new DummyHmrWebSocket(url, protocols);
+          }
+          return new OrigWS(url, protocols);
+        };
+
+        window.WebSocket.prototype = OrigWS.prototype;
+        window.WebSocket.CONNECTING = 0;
+        window.WebSocket.OPEN = 1;
+        window.WebSocket.CLOSING = 2;
+        window.WebSocket.CLOSED = 3;
+
+        window.addEventListener('error', function(e) {
+          var msg = (e && e.message) ? e.message : String(e);
+          if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('vite') !== -1) {
+            e.stopImmediatePropagation?.();
+            e.preventDefault?.();
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function(e) {
+          var reason = (e && e.reason) ? (e.reason.message || String(e.reason)) : '';
+          if (reason.indexOf('WebSocket') !== -1 || reason.indexOf('vite') !== -1) {
+            e.stopImmediatePropagation?.();
+            e.preventDefault?.();
+          }
+        }, true);
+      })();
+    </script>
+    <title>MIP SENTINEL — Sovereign Immigration Intelligence &amp; Legal System</title>
+    <meta name="description" content="MIP SENTINEL — Myanmar Immigration &amp; Population Knowledge, AI Triage &amp; Case Management Platform · Architected by Aung Thu Hein" />
+    <meta name="author" content="Aung Thu Hein" />
+    <meta name="theme-color" content="#142b4a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MIP Desk" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <meta property="og:title" content="MIP SENTINEL — Sovereign Immigration Intelligence &amp; Legal System" />
+    <meta property="og:description" content="MIP SENTINEL — Myanmar Immigration &amp; Population Knowledge, AI Triage &amp; Case Management Platform · Architected by Aung Thu Hein" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#f3f6fb] text-slate-800 antialiased selection:bg-[#d1a64b] selection:text-[#142b4a]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

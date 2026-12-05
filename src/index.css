@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --mip-navy: #142b4a;
+  --mip-navy-deep: #0f213a;
+  --mip-navy-mid: #1e4569;
+  --mip-sky: #27658c;
+  --mip-teal: #168b88;
+  --mip-gold: #d1a64b;
+  --mip-paper: #f3f6fb;
+  --mip-line: #dfe7f0;
+}
+
+@layer base {
+  body {
+    font-family: "Noto Sans Myanmar", "Pyidaungsu", "Myanmar Text", "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: #f3f6fb;
+    color: #162436;
+    line-height: 1.7;
+  }
+
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "MIP Staff Desk",
+  "description": "Myanmar Ministry of Immigration and Population Staff Learning and Case-Management Platform",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

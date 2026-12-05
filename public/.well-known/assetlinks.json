@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.netlify.prismatic_seahorse_4584d4.twa",
+      "sha256_cert_fingerprints": ["67:87:B3:FB:43:2D:75:D6:93:2F:01:EE:58:9B:FD:68:2E:27:6B:CB:7A:B2:5A:83:4A:8C:70:97:F7:F8:FB:E2"]
+    }
+  }
+]

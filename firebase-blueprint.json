@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated MIP staff workspace profile (non-PII operational metadata).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the staff user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Staff display name from Google Sign-In or edited workspace label."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google avatar URL."
+        },
+        "officialPostTitle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "User-selected MIP rank label."
+        },
+        "defaultFunctionalRole": {
+          "type": "string",
+          "enum": ["reception", "case", "verifier", "supervisor", "senior", "approver", "records", "port", "hr", "field"],
+          "description": "Default operational functional duty role."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Assigned department or office name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["staff", "admin"],
+          "description": "Workspace access role (cannot be self-escalated)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "role", "defaultFunctionalRole", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document storing user email strictly restricted to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified Google account email."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "AccessControlConfig": {
+      "title": "AccessControlConfig",
+      "description": "Workspace-level staff allowlist toggle managed exclusively by admins.",
+      "type": "object",
+      "properties": {
+        "allowlistEnabled": {
+          "type": "boolean",
+          "description": "Whether access is restricted solely to admin-approved staff Gmail addresses."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who updated access settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["allowlistEnabled", "updatedBy", "updatedAt"]
+    },
+    "AllowedStaffEmail": {
+      "title": "AllowedStaffEmail",
+      "description": "Approved staff Gmail entry managed exclusively by admins.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Lowercase approved Gmail address."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional staff name or office note."
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID who approved this email."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["email", "label", "addedBy", "createdAt"]
+    },
+    "CaseRecord": {
+      "title": "CaseRecord",
+      "description": "Anonymous immigration learning/triage case record owned by a staff user (no real personal NRC/passport numbers).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of creator."
+        },
+        "caseRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Anonymous internal case reference."
+        },
+        "serviceId": {
+          "type": "string",
+          "enum": ["csc", "citizen", "household", "passport", "uid", "foreigner", "airport", "border", "seaport", "census", "admin"],
+          "description": "MIP service category identifier."
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Department label."
+        },
+        "officeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Office tier label."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "လက်ခံပြီး — စစ်ဆေးရန်",
+            "စာရွက်စာတမ်း ပြည့်စုံမှုစစ်ဆေးဆဲ",
+            "အထက်တင်ပြရန်",
+            "အတည်ပြုဆိုင်းငံ့",
+            "ပြီးစီး"
+          ],
+          "description": "Current case status; 'ပြီးစီး' is terminal and locked for non-admins."
+        },
+        "functionalRole": {
+          "type": "string",
+          "enum": ["reception", "case", "verifier", "supervisor", "senior", "approver", "records", "port", "hr", "field"],
+          "description": "Operational duty role."
+        },
+        "officialPostTitle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "User-selected MIP rank title."
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Section or counter name."
+        },
+        "questionAnswers": {
+          "type": "object",
+          "description": "Native map of intake question index strings to answers."
+        },
+        "docStatuses": {
+          "type": "object",
+          "description": "Native map of document index strings to verification status."
+        },
+        "issueSummary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Scrubbed issue summary."
+        },
+        "missingSummary": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Missing documents summary."
+        },
+        "nextAction": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Next operational step."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Additional scrubbed staff notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": ["ownerId", "ownerName", "caseRef", "serviceId", "department", "officeType", "status", "functionalRole", "officialPostTitle", "section", "questionAnswers", "docStatuses", "issueSummary", "missingSummary", "nextAction", "notes", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal study note created by an authenticated MIP staff user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Study note title."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "Study note body."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "content", "createdAt"]
+    },
+    "LawUserData": {
+      "title": "LawUserData",
+      "description": "Per-user bookmark and annotation for a specific law compendium item.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "lawIndex": {
+          "type": "integer",
+          "description": "Zero-based law index (0 to 100)."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the user bookmarked this law."
+        },
+        "noteText": {
+          "type": "string",
+          "maxLength": 6000,
+          "description": "Personal study note attached to the law."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "lawIndex", "isFavorite", "noteText", "updatedAt"]
+    },
+    "StudyProgress": {
+      "title": "StudyProgress",
+      "description": "Per-user 8-week Academy study progress record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "weekNumber": {
+          "type": "integer",
+          "description": "Curriculum week number (1 to 8)."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Completion flag for this curriculum week."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "weekNumber", "completed", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Document existence grants workspace admin privileges to the matching UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin user UID."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp admin access was granted."
+        }
+      },
+      "required": ["uid", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User workspace profiles (non-PII operational preferences)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document storing user email strictly restricted to owner or admin."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AccessControlConfig" },
+      "description": "Workspace access control settings (allowlist mode toggle)."
+    },
+    "/allowedEmails/{emailKey}": {
+      "schema": { "$ref": "#/entities/AllowedStaffEmail" },
+      "description": "Admin-approved staff Gmail addresses."
+    },
+    "/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseRecord" },
+      "description": "Staff Case Desk triage records scoped by ownerId."
+    },
+    "/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Staff personal study notes scoped by ownerId."
+    },
+    "/lawUserData/{entryId}": {
+      "schema": { "$ref": "#/entities/LawUserData" },
+      "description": "Staff law bookmarks and notes scoped by ownerId."
+    },
+    "/studyProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/StudyProgress" },
+      "description": "Staff 8-week Academy progress records scoped by ownerId."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role registry readable/writable only by admins."
+    }
+  }
+}
