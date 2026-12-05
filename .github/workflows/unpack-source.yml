@@ -1,6 +1,7 @@
 name: Unpack source and configure Android asset links
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - ".github/workflows/unpack-source.yml"
