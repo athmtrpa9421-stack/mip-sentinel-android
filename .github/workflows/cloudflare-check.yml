@@ -1,0 +1,43 @@
+name: Cloudflare Workers Compatibility Check
+
+on:
+  push:
+    branches:
+      - cloudflare-workers-migration
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, frontend build, and Worker bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Provide non-production placeholders for dry-run only
+        run: |
+          printf 'ALLOWED_STAFF_EMAILS=ci@example.invalid\nGEMINI_API_KEY=ci-placeholder\n' > .dev.vars
+
+      - name: Bundle Worker without deploying
+        run: npx wrangler@latest deploy --dry-run
