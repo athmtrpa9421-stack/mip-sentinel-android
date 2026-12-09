@@ -16,7 +16,7 @@
     "not_found_handling": "single-page-application"
   },
   "secrets": {
-    "required": ["ALLOWED_STAFF_EMAILS", "GEMINI_API_KEY"]
+    "required": ["GEMINI_API_KEY"]
   },
   "observability": {
     "enabled": true
