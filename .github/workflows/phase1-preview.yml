@@ -51,10 +51,10 @@ jobs:
         run: npm run build
 
       - name: Prepare dry-run secret placeholder
-        run: printf 'GEMINI_API_KEY=ci-placeholder\n' > .dev.vars
+        run: printf 'GEMINI_API_KEY=ci-placeholder\\n' > .dev.vars
 
       - name: Verify Worker bundle
-        run: npx wrangler@latest deploy --dry-run --name mip-sentinel-phase1-preview
+        run: npx wrangler@latest deploy --dry-run --name mip-sentinel-phase1-preview --var APP_ALLOWED_ORIGINS:https://mip-sentinel-phase1-preview.aungthuhein1431999.workers.dev
 
       - name: Run Worker smoke tests
         run: npm run test:worker:smoke
@@ -66,7 +66,7 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
-          npx wrangler@latest deploy --name mip-sentinel-phase1-preview
+          npx wrangler@latest deploy --name mip-sentinel-phase1-preview --var APP_ALLOWED_ORIGINS:https://mip-sentinel-phase1-preview.aungthuheinath1431999.workers.dev
 
       - name: Verify preview health and authentication gate
         run: |
