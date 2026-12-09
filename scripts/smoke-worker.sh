@@ -44,6 +44,21 @@ AUTH_STATUS=$(curl --silent --connect-timeout 2 --max-time 5 --output "${BODY_FI
 grep -q 'Sign-In required' "${BODY_FILE}"
 echo "PASS: protected API rejects unauthenticated requests (HTTP 401)"
 
+for ROUTE in \
+  "/api/ai/triage" \
+  "/api/ai/scan-document" \
+  "/api/ai/translate-counter" \
+  "/api/ai/transcribe" \
+  "/api/ai/tts" \
+  "/api/ask-law"; do
+  ROUTE_STATUS=$(curl --silent --connect-timeout 2 --max-time 5 --output "${BODY_FILE}" --write-out '%{http_code}' \
+    --request POST "${BASE_URL}${ROUTE}" \
+    --header 'Content-Type: application/json' \
+    --data '{}')
+  [ "${ROUTE_STATUS}" = "401" ]
+  echo "PASS: ${ROUTE} rejects unauthenticated requests (HTTP 401)"
+done
+
 curl --silent --show-error --connect-timeout 2 --max-time 5 --dump-header "${HEADERS_FILE}" --output /dev/null \
   --request OPTIONS "${BASE_URL}/api/ai/status" \
   --header 'Origin: https://localhost' \
