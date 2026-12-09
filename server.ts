@@ -19,6 +19,11 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '15mb' }));
 
+// Public liveness endpoint for hosting platform health checks.
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', service: 'mip-sentinel' });
+});
+
 // Baseline Security Headers (iframe-compatible)
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
