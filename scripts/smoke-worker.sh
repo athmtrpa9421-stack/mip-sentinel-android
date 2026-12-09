@@ -17,8 +17,8 @@ cleanup() {
 trap cleanup EXIT
 
 READY=0
-for _ in $(seq 1 45); do
-  if curl --silent --show-error --fail --connect-timeout 2 --max-time 3 "${BASE_URL}/health" >"${BODY_FILE}" 2>/dev/null; then
+for _ in $(seq 1 20); do
+  if curl --silent --show-error --fail --connect-timeout 2 --max-time 2 "${BASE_URL}/health" >"${BODY_FILE}" 2>/dev/null; then
     READY=1
     break
   fi
