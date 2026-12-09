@@ -65,6 +65,14 @@ esac
 echo "Health check:"
 curl --fail --silent --show-error "${WORKER_URL}/health"
 echo
-echo "DEPLOYMENT AND HEALTH CHECK PASSED"
+
+API_STATUS="$(curl --silent --connect-timeout 5 --max-time 10 --output /dev/null --write-out '%{http_code}' "${WORKER_URL}/api/ai/status")"
+if [ "${API_STATUS}" != "401" ]; then
+  echo "Protected API gate check failed: expected HTTP 401, received ${API_STATUS}"
+  exit 1
+fi
+echo "Protected API authentication gate: HTTP 401 (PASS)"
+
+echo "DEPLOYMENT AND PUBLIC SMOKE CHECKS PASSED"
 echo "Worker URL: ${WORKER_URL}"
 echo "Use this URL as api_base_url when building the Android APK."
