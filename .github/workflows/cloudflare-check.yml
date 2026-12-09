@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: cloudflare-worker-check-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   verify:
     name: Typecheck, frontend build, and Worker bundle
