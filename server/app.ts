@@ -12,7 +12,82 @@ import {
 
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '15mb' }));
+
+// Workers-safe JSON parser: avoids Express/body-parser's Node stream/iconv-lite
+// dependency while preserving the existing application/json API contract.
+const MAX_JSON_BODY_BYTES = 3 * 1024 * 1024;
+
+function parseJsonBody(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): void {
+  if (!['POST', 'PUT', 'PATCH'].includes(req.method.toUpperCase())) {
+    next();
+    return;
+  }
+
+  const contentType = String(req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== 'application/json') {
+    next();
+    return;
+  }
+
+  const declaredLength = Number(req.headers['content-length'] || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_BODY_BYTES) {
+    res.status(413).json({ error: 'Request body exceeds the 3 MB limit.' });
+    req.resume();
+    return;
+  }
+
+  let rawBody = '';
+  let totalBytes = 0;
+  const decoder = new TextDecoder();
+
+  req.on('data', (chunk: Buffer | string) => {
+    if (res.headersSent) return;
+
+    let textChunk: string;
+    if (typeof chunk === 'string') {
+      textChunk = chunk;
+      totalBytes += new TextEncoder().encode(chunk).byteLength;
+    } else {
+      totalBytes += chunk.byteLength;
+      textChunk = decoder.decode(chunk, { stream: true });
+    }
+
+    if (totalBytes > MAX_JSON_BODY_BYTES) {
+      rawBody = '';
+      res.status(413).json({ error: 'Request body exceeds the 3 MB limit.' });
+      req.resume();
+      return;
+    }
+
+    rawBody += textChunk;
+  });
+
+  req.on('end', () => {
+    if (res.headersSent) return;
+    try {
+      rawBody += decoder.decode();
+      req.body = rawBody ? JSON.parse(rawBody) : {};
+      next();
+    } catch {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+  });
+
+  req.on('error', () => {
+    if (!res.headersSent) {
+      res.status(400).json({ error: 'Could not read request body.' });
+    }
+  });
+}
+
+app.use(parseJsonBody);
 
 // Public liveness endpoint for hosting platform health checks.
 app.get('/health', (_req, res) => {
