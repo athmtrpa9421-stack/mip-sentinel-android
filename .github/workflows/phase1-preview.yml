@@ -54,7 +54,7 @@ jobs:
         run: printf 'GEMINI_API_KEY=ci-placeholder\\n' > .dev.vars
 
       - name: Verify Worker bundle
-        run: npx wrangler@latest deploy --dry-run --name mip-sentinel-phase1-preview --var APP_ALLOWED_ORIGINS:https://mip-sentinel-phase1-preview.aungthuhein1431999.workers.dev
+        run: npx wrangler@latest deploy --dry-run --name mip-sentinel-phase1-preview --var APP_ALLOWED_ORIGINS:https://mip-sentinel-phase1-preview.aungthuheinath1431999.workers.dev
 
       - name: Run Worker smoke tests
         run: npm run test:worker:smoke
@@ -76,4 +76,7 @@ jobs:
           cat /tmp/moip-health.json
           STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/ai/status" || true)"
           test "$STATUS" = "401" || { echo "Expected protected API HTTP 401, got $STATUS"; exit 1; }
-          echo "Preview health and auth gate: PASS"
+          PREFLIGHT_STATUS="$(curl --silent --show-error --output /dev/null --dump-header /tmp/mip-preview-cors-headers.txt --write-out '%{http_code}' --request OPTIONS "$WORKER_URL/api/ai/triage" --header "Origin: $WORKER_URL" --header 'Access-Control-Request-Method: POST' --header 'Access-Control-Request-Headers: authorization,content-type' || true)"
+          test "$PREFLIGHT_STATUS" = "204" || { echo "Expected CORS preflight HTTP 204, got $PREFLIGHT_STATUS"; cat /tmp/mip-preview-cors-headers.txt || true; exit 1; }
+          grep -qi "^access-control-allow-origin: $WORKER_URL" /tmp/mip-preview-cors-headers.txt || { echo "Preview CORS allow-origin header mismatch"; cat /tmp/mip-preview-cors-headers.txt; exit 1; }
+          echo "Preview health, auth gate, and exact-origin CORS preflight: PASS"
