@@ -174,6 +174,10 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();
+  const requestStartedAt = performance.now();
+  let authDurationMs = 0;
+  let bodyDurationMs = 0;
+  let triageRequestId: string | null = null;
 
   if (path === '/health' && method === 'GET') {
     return jsonResponse(request, env, { status: 'ok', service: 'mip-sentinel' });
@@ -181,6 +185,7 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
 
   const isStatusRoute = path === '/api/ai/status' && method === 'GET';
   const isTriageRoute = path === '/api/ai/triage' && method === 'POST';
+  if (isTriageRoute) triageRequestId = crypto.randomUUID();
   const isScanRoute = path === '/api/ai/scan-document' && method === 'POST';
   const isTranslateRoute = path === '/api/ai/translate-counter' && method === 'POST';
   const isTranscribeRoute = path === '/api/ai/transcribe' && method === 'POST';
@@ -210,8 +215,10 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
   }
 
   let user;
+  const authStartedAt = performance.now();
   try {
     user = await authenticateFirebaseToken(token);
+    authDurationMs = Math.round(performance.now() - authStartedAt);
   } catch (error) {
     return jsonResponse(
       request,
@@ -238,8 +245,10 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
   }
 
   let body: Record<string, unknown>;
+  const bodyStartedAt = performance.now();
   try {
     body = await readJsonBody(request);
+    bodyDurationMs = Math.round(performance.now() - bodyStartedAt);
   } catch (error) {
     return jsonResponse(
       request,
@@ -256,6 +265,7 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
         error: 'စိစစ်လိုသော အမှုအခြေအနေ (သို့မဟုတ် မေးခွန်း) ကို အနည်းဆုံး စာလုံး ၅ လုံး ထည့်သွင်းပါ။',
       }, 400);
     }
+    const geminiStartedAt = performance.now();
     try {
       const result = await runAiCaseTriage({
         caseDescription,
@@ -263,10 +273,19 @@ async function handleApiRequest(request: Request, env: WorkerEnv): Promise<Respo
         preferredServiceId: typeof preferredServiceId === 'string' ? preferredServiceId.slice(0, 30) : undefined,
         language: typeof language === 'string' ? language : 'my',
       });
-      return jsonResponse(request, env, { result });
+      const geminiDurationMs = Math.round(performance.now() - geminiStartedAt);
+      const totalDurationMs = Math.round(performance.now() - requestStartedAt);
+      const timingMs = { authentication: authDurationMs, bodyParsing: bodyDurationMs, geminiGeneration: geminiDurationMs, total: totalDurationMs };
+      console.info('[MIP_AI_TRIAGE_TIMING]', JSON.stringify({ requestId: triageRequestId, status: 'success', ...timingMs }));
+      return jsonResponse(request, env, { result, meta: { requestId: triageRequestId, timingMs } });
     } catch (error) {
+      const geminiDurationMs = Math.round(performance.now() - geminiStartedAt);
+      const totalDurationMs = Math.round(performance.now() - requestStartedAt);
+      const timingMs = { authentication: authDurationMs, bodyParsing: bodyDurationMs, geminiGeneration: geminiDurationMs, total: totalDurationMs };
+      console.warn('[MIP_AI_TRIAGE_TIMING]', JSON.stringify({ requestId: triageRequestId, status: 'error', ...timingMs, errorStatus: getErrorStatus(error) }));
       return jsonResponse(request, env, {
         error: getErrorMessage(error, 'AI အမှုစိစစ်ခြင်း မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပါ။'),
+        meta: { requestId: triageRequestId, timingMs },
       }, getErrorStatus(error));
     }
   }
