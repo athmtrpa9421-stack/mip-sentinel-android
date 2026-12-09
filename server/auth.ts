@@ -136,7 +136,7 @@ async function verifyFirebaseIdToken(token: string): Promise<FirebaseIdTokenClai
   }
 
   let keys = await fetchFirebaseSigningKeys();
-  let jwk = keys.find((key) => key.kid === header.kid && key.alg === 'RS256' && key.use === 'sig');
+  let jwk = keys.find((key) => key.kid === header.kid && key.alg === 'RS256' && (!key.use || key.use === 'sig'));
   if (!jwk) {
     keys = await fetchFirebaseSigningKeys(true);
     jwk = keys.find((key) => key.kid === header.kid && key.alg === 'RS256' && key.use === 'sig');
