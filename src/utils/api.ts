@@ -42,7 +42,10 @@ export const api = {
     preferredServiceId?: string;
     language?: string;
   }) =>
-    request<{ result: AiTriageResult }>('/api/ai/triage', {
+    request<{
+      result: AiTriageResult;
+      meta?: { requestId: string; timingMs: { authentication: number; bodyParsing: number; geminiGeneration: number; total: number } };
+    }>('/api/ai/triage', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
