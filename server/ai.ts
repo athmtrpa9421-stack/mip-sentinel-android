@@ -273,8 +273,8 @@ export async function runAiDocumentScan(params: {
 
   const cleanBase64 = params.imageBase64.replace(/^data:[^;]+;base64,/, '').trim();
   const decodedBytes = Buffer.byteLength(cleanBase64, 'base64');
-  if (!cleanBase64 || decodedBytes > 10 * 1024 * 1024) {
-    const err = new Error('ပုံဖိုင်အရွယ်အစား 10MB ထက် မကျော်လွန်ရပါ။') as Error & {
+  if (!cleanBase64 || decodedBytes > 2 * 1024 * 1024) {
+    const err = new Error('ပုံဖိုင်အရွယ်အစား 2MB ထက် မကျော်လွန်ရပါ။') as Error & {
       statusCode?: number;
     };
     err.statusCode = 400;
@@ -438,8 +438,8 @@ export async function runAiAudioTranscribe(params: { audioBase64: string; mimeTy
 
   const cleanBase64 = params.audioBase64.replace(/^data:[^;]+;base64,/, '').trim();
   const decodedBytes = Buffer.byteLength(cleanBase64, 'base64');
-  if (!cleanBase64 || decodedBytes > 10 * 1024 * 1024) {
-    const err = new Error('အသံဖိုင်အရွယ်အစား 10MB ထက် မကျော်လွန်ရပါ။') as Error & { statusCode?: number };
+  if (!cleanBase64 || decodedBytes > 2 * 1024 * 1024) {
+    const err = new Error('အသံဖိုင်အရွယ်အစား 2MB ထက် မကျော်လွန်ရပါ။') as Error & { statusCode?: number };
     err.statusCode = 400;
     throw err;
   }
