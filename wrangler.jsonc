@@ -5,9 +5,7 @@
   "compatibility_date": "2026-12-10",
   "workers_dev": true,
   "vars": {
-    "NODE_ENV": "production",
-    "MIP_WORKER_RUNTIME": "true",
-    "PORT": "3000"
+    "NODE_ENV": "production"
   },
   "assets": {
     "directory": "./dist",
