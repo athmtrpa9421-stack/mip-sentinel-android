@@ -10,7 +10,12 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js"
+    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
+    "dev:worker": "npm run build && npx wrangler@latest dev",
+    "deploy:worker": "npm run build && npx wrangler@latest deploy",
+    "check:worker": "npm run build && npx wrangler@latest deploy --dry-run",
+    "test:worker:smoke": "bash scripts/smoke-worker.sh",
+    "lint:worker": "tsc --noEmit -p tsconfig.worker.json"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -39,5 +44,8 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "vite-plugin-pwa": "^2.0.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
   }
 }

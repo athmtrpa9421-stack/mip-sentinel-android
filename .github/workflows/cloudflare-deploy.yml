@@ -1,0 +1,100 @@
+name: Deploy MOIP SENTINEL to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - cloudflare-workers-migration
+    paths:
+      - "worker.ts"
+      - "server/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.*"
+      - "wrangler.jsonc"
+      - ".github/workflows/cloudflare-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moip-sentinel-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, verify, and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout approved branch
+        uses: actions/checkout@v4
+        with:
+          ref: cloudflare-workers-migration
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Worker TypeScript check
+        run: npm run lint:worker
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Prepare dry-run secret placeholder
+        run: printf 'GEMINI_API_KEY=ci-placeholder\n' > .dev.vars
+
+      - name: Verify Worker bundle
+        run: npx wrangler@latest deploy --dry-run
+
+      - name: Run Worker smoke tests
+        run: npm run test:worker:smoke
+
+      - name: Deploy to Cloudflare Workers
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          npx wrangler@latest deploy 2>&1 | tee deploy.log
+          URL="$(grep -Eo 'https://[^[:space:]]+\.workers\.dev' deploy.log | tail -n 1 | sed 's/[[:punct:]]*$//')"
+          test -n "$URL" || { echo "Could not determine workers.dev URL from Wrangler output"; exit 1; }
+          echo "worker_url=$URL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify public health and authentication gate
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
+        run: |
+          echo "Checking $WORKER_URL/health"
+          HEALTH_STATUS="000"
+          for attempt in $(seq 1 10); do
+            HEALTH_STATUS="$(curl --silent --show-error --output /tmp/moip-health.json --write-out '%{http_code}' "$WORKER_URL/health" || true)"
+            if [ "$HEALTH_STATUS" = "200" ]; then
+              cat /tmp/moip-health.json
+              break
+            fi
+            echo "Health check attempt $attempt/10 returned HTTP $HEALTH_STATUS; waiting for Worker edge propagation..."
+            sleep 3
+          done
+          test "$HEALTH_STATUS" = "200" || { echo "Health endpoint did not return HTTP 200 after retries (last status: $HEALTH_STATUS)"; cat /tmp/moip-health.json || true; exit 1; }
+          STATUS="000"
+          for attempt in $(seq 1 5); do
+            STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/ai/status" || true)"
+            [ "$STATUS" = "401" ] && break
+            echo "Protected API check attempt $attempt/5 returned HTTP $STATUS; retrying..."
+            sleep 2
+          done
+          test "$STATUS" = "401" || { echo "Expected protected API HTTP 401, got $STATUS"; exit 1; }
+          echo "Protected API gate: HTTP 401 (PASS)"
+          echo "DEPLOYMENT_AND_SMOKE_TESTS=PASS"

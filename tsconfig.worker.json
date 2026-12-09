@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "noImplicitAny": false,
+    "resolveJsonModule": true,
+    "types": ["vite/client", "vite-plugin-pwa/client", "node"]
+  },
+  "include": [
+    "worker.ts",
+    "server.ts",
+    "server/**/*.ts",
+    "cloudflare-modules.d.ts"
+  ],
+  "exclude": ["node_modules", "dist", "src"]
+}

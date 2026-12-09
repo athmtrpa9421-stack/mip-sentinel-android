@@ -243,7 +243,7 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
       audioChunksRef.current = [];
 
       recorder.ondataavailable = (ev) => {
@@ -254,6 +254,14 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(audioChunksRef.current, { type: mimeType });
         if (blob.size === 0) return;
+        if (blob.size > 2 * 1024 * 1024) {
+          setVoiceError(
+            language === 'my'
+              ? 'အသံမှတ်တမ်း 2MB ထက်ကျော်နေပါသည်။ အချိန်တိုအောင် ပြန်မှတ်တမ်းတင်ပါ။'
+              : 'Audio note exceeds 2 MB. Record a shorter note.'
+          );
+          return;
+        }
 
         setVoiceBusy(true);
         try {
@@ -336,12 +344,17 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
     }
 
     try {
-      const base64 = await blobToBase64(file);
+      const optimizedImage = await compressImageForAi(file);
+      const base64 = await blobToBase64(optimizedImage);
       setScanImageBase64(base64);
-      setScanMimeType(file.type || 'image/jpeg');
-      setScanPreviewUrl(URL.createObjectURL(file));
+      setScanMimeType(optimizedImage.type || 'image/jpeg');
+      setScanPreviewUrl(URL.createObjectURL(optimizedImage));
     } catch {
-      setScanError(language === 'my' ? 'ပုံဖိုင် ဖတ်ရှုမရပါ။' : 'Could not read image file.');
+      setScanError(
+        language === 'my'
+          ? 'ပုံဖိုင်ကို 2MB အောက်သို့ ချုံ့မရပါ။ ပိုသေးသော သို့မဟုတ် ပိုရှင်းသောပုံကို ရွေးပါ။'
+          : 'Could not compress the image below 2 MB. Choose a smaller or clearer image.'
+      );
     }
   }
 
@@ -441,35 +454,35 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
   return (
     <div className="space-y-6">
       {/* Header Banner — Mobile-First High-Tech Immigration AI */}
-      <section className="rounded-xl border border-[#dfe7f0] bg-white p-4 @2xl:p-7 space-y-5">
+      <section className="mip-scenic-ai-hero rounded-xl border border-[#d1a64b]/70 p-4 @2xl:p-7 space-y-5">
         <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start @3xl:justify-between">
           <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#27658c]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#f6d98e]">
               <Sparkles className="h-4 w-4 text-[#d1a64b]" aria-hidden="true" />
               <span>
                 {language === 'my'
-                  ? 'MIP SENTINEL · မိုဘိုင်းနှင့် ရုံးစားပွဲသုံး စမတ် AI'
-                  : 'MIP SENTINEL · Smart Immigration AI Copilot'}
+                  ? 'MOIP SENTINEL · မိုဘိုင်းနှင့် ရုံးစားပွဲသုံး စမတ် AI'
+                  : 'MOIP SENTINEL · Smart Immigration AI Copilot'}
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-[#142b4a] font-semibold tracking-tight">
                 Architected by Aung Thu Hein
               </span>
             </div>
-            <h1 className="text-xl @2xl:text-2xl font-bold text-[#142b4a] leading-snug text-balance">
+            <h1 className="text-xl @2xl:text-2xl font-bold text-white leading-snug text-balance">
               {language === 'my'
-                ? 'MIP SENTINEL AI — အမှုစိစစ်၊ ကင်မရာစာရွက်စစ် နှင့် ကောင်တာဘာသာပြန်'
-                : 'MIP SENTINEL AI — Case Triage, Document Scan & Counter Interpreter'}
+                ? 'MOIP SENTINEL AI — အမှုစိစစ်၊ ကင်မရာစာရွက်စစ် နှင့် ကောင်တာဘာသာပြန်'
+                : 'MOIP SENTINEL AI — Case Triage, Document Scan & Counter Interpreter'}
             </h1>
-            <p className="text-xs @2xl:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs @2xl:text-sm text-slate-100 leading-relaxed">
               {language === 'my'
                 ? 'ဖုန်းဖြင့် တစ်ချက်နှိပ်ရုံဖြင့် မြန်မာနိုင်ငံ လဝက ဥပဒေ (၁၉/၂၀၂၆၊ ၁၉၈၂ နိုင်ငံသားဥပဒေ၊ ပုံစံ ၆၆/၆၊ eStay) များနှင့် ချိတ်ဆက်၍ အမှုစိစစ်ခြင်း၊ ဓာတ်ပုံရိုက်စစ်ဆေးခြင်းနှင့် နိုင်ငံခြားသားကောင်တာ ဘာသာပြန်ခြင်းတို့ကို လျင်မြန်တိကျစွာ ကူညီပေးပါသည်။'
                 : 'Designed for one-handed mobile phone or desktop use across township, airport, border, and seaport desks. Grounded in Myanmar statutory references while strictly honoring official Ministry SOP verification rules.'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#d1a64b]/60 bg-[#fdf8ec] p-3.5 text-xs text-slate-800 @3xl:max-w-xs shrink-0 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-[#142b4a]">
+          <div className="rounded-xl border border-[#e7c56e]/70 bg-[#081c36]/75 backdrop-blur-md p-3.5 text-xs text-white @3xl:max-w-xs shrink-0 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-[#f6d98e]">
               <ShieldAlert className="h-4 w-4 text-[#9a6b13] shrink-0" aria-hidden="true" />
               <span>
                 {language === 'my' ? 'ကိုယ်ရေးအချက်အလက်နှင့် SOP စည်းမျဉ်း' : 'Privacy & SOP Rule'}
@@ -492,8 +505,8 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
               {language === 'my' ? 'ဆာဗာ AI ချိတ်ဆက်မှု မပြည့်စုံသေးပါ — ' : 'AI Key Not Configured — '}
             </span>
             {language === 'my'
-              ? 'GEMINI_API_KEY ကို AI Studio Secrets တွင် ထည့်သွင်းထားမှသာ တိုက်ရိုက် AI ဝန်ဆောင်မှုများ အလုပ်လုပ်ပါမည်။'
-              : 'Configure GEMINI_API_KEY in AI Studio Secrets to enable live Gemini inference.'}
+              ? 'Cloudflare Worker ရှိ GEMINI_API_KEY Secret ကို စစ်ဆေးပါ။ Secret မရှိပါက AI ဝန်ဆောင်မှုများ အလုပ်မလုပ်နိုင်ပါ။'
+              : 'Check the GEMINI_API_KEY Worker Secret in Cloudflare to enable live Gemini inference.'}
           </div>
         )}
 
@@ -1237,6 +1250,54 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
       )}
     </div>
   );
+}
+
+async function compressImageForAi(file: File): Promise<Blob> {
+  const maxBytes = 2 * 1024 * 1024;
+  if (file.size <= maxBytes) return file;
+
+  if (typeof createImageBitmap !== 'function') {
+    throw new Error('Image compression is not supported in this browser.');
+  }
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is not available for image compression.');
+
+    let maxDimension = 2400;
+    let quality = 0.9;
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const compressed = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => {
+            if (result) resolve(result);
+            else reject(new Error('Image compression failed.'));
+          },
+          'image/jpeg',
+          quality
+        );
+      });
+
+      if (compressed.size <= maxBytes) return compressed;
+      if (quality > 0.68) {
+        quality = Math.max(0.65, quality - 0.08);
+      } else {
+        maxDimension = Math.max(1000, Math.floor(maxDimension * 0.85));
+      }
+    }
+
+    throw new Error('Image remains larger than 2 MB after compression.');
+  } finally {
+    bitmap.close();
+  }
 }
 
 function blobToBase64(blob: Blob): Promise<string> {

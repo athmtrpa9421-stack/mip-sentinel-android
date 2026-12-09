@@ -47,13 +47,13 @@ service cloud.firestore {
     }
 
     function isAllowedStaff() {
-      return isAdmin() ||
-        !exists(/databases/$(database)/documents/appConfig/accessControl) ||
-        get(/databases/$(database)/documents/appConfig/accessControl).data.allowlistEnabled == false ||
-        (
-          request.auth.token.email is string &&
-          exists(/databases/$(database)/documents/allowedEmails/$(request.auth.token.email.lower()))
-        );
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/appConfig/accessControl) &&
+        get(/databases/$(database)/documents/appConfig/accessControl).data.allowlistEnabled == true &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/allowedEmails/$(request.auth.token.email.lower()))
+      );
     }
 
     function isValidFunctionalRole(roleVal) {
