@@ -358,7 +358,7 @@ export default function KnowledgeTab({
             </div>
 
             {/* Primary Overview Hero */}
-            <div className="rounded-2xl border border-[#d1a64b]/60 bg-gradient-to-r from-[#142b4a] via-[#1b385e] to-[#27658c] p-5 @2xl:p-7 text-white shadow-sm">
+            <div className="mip-scenic-hero rounded-2xl border border-[#d1a64b]/60 p-5 @2xl:p-7 text-white shadow-sm">
               <div className="grid gap-5 @3xl:grid-cols-12 @3xl:items-stretch">
                 <div className="@3xl:col-span-8 flex flex-col justify-between space-y-4 min-w-0">
                   <div className="space-y-3">
