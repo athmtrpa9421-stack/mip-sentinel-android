@@ -18,7 +18,7 @@ trap cleanup EXIT
 
 READY=0
 for _ in $(seq 1 45); do
-  if curl --silent --show-error --fail "${BASE_URL}/health" >"${BODY_FILE}" 2>/dev/null; then
+  if curl --silent --show-error --fail --connect-timeout 2 --max-time 3 "${BASE_URL}/health" >"${BODY_FILE}" 2>/dev/null; then
     READY=1
     break
   fi
@@ -35,16 +35,16 @@ grep -q '"status":"ok"' "${BODY_FILE}"
 grep -q '"service":"mip-sentinel"' "${BODY_FILE}"
 echo "PASS: /health"
 
-ROOT_STATUS=$(curl --silent --output /dev/null --write-out '%{http_code}' "${BASE_URL}/")
+ROOT_STATUS=$(curl --silent --connect-timeout 2 --max-time 5 --output /dev/null --write-out '%{http_code}' "${BASE_URL}/")
 [ "${ROOT_STATUS}" = "200" ]
 echo "PASS: static SPA root (HTTP 200)"
 
-AUTH_STATUS=$(curl --silent --output "${BODY_FILE}" --write-out '%{http_code}' "${BASE_URL}/api/ai/status")
+AUTH_STATUS=$(curl --silent --connect-timeout 2 --max-time 5 --output "${BODY_FILE}" --write-out '%{http_code}' "${BASE_URL}/api/ai/status")
 [ "${AUTH_STATUS}" = "401" ]
 grep -q 'Sign-In required' "${BODY_FILE}"
 echo "PASS: protected API rejects unauthenticated requests (HTTP 401)"
 
-curl --silent --show-error --dump-header "${HEADERS_FILE}" --output /dev/null \
+curl --silent --show-error --connect-timeout 2 --max-time 5 --dump-header "${HEADERS_FILE}" --output /dev/null \
   --request OPTIONS "${BASE_URL}/api/ai/status" \
   --header 'Origin: https://localhost' \
   --header 'Access-Control-Request-Method: GET' \
