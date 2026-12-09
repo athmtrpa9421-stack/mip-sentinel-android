@@ -162,13 +162,17 @@ async function verifyFirebaseIdToken(token: string): Promise<FirebaseIdTokenClai
 
   const signature = decodeBase64Url(encodedSignature);
   const signingInput = new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`);
+  const signatureBuffer = new ArrayBuffer(signature.byteLength);
+  new Uint8Array(signatureBuffer).set(signature);
+  const signingInputBuffer = new ArrayBuffer(signingInput.byteLength);
+  new Uint8Array(signingInputBuffer).set(signingInput);
   let signatureValid = false;
   try {
     signatureValid = await crypto.subtle.verify(
       { name: 'RSASSA-PKCS1-v1_5' },
       publicKey,
-      signature,
-      signingInput
+      signatureBuffer,
+      signingInputBuffer
     );
   } catch {
     signatureValid = false;
