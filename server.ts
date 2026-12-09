@@ -36,6 +36,48 @@ app.use((req, res, next) => {
   next();
 });
 
+// Explicit-origin CORS for the Android Capacitor WebView and local development.
+// Same-origin web clients do not need CORS headers.
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
+
+function getAllowedOrigins(): Set<string> {
+  const configured = (process.env.APP_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]);
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  const allowedOrigins = getAllowedOrigins();
+
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+
+  if (req.method === 'OPTIONS') {
+    if (origin && !allowedOrigins.has(origin)) {
+      res.status(403).end();
+      return;
+    }
+    res.status(204).end();
+    return;
+  }
+
+  next();
+});
+
 // Per-user Sliding Window AI Rate Limiter (protects Gemini API quota)
 const aiRateBuckets = new Map<string, number[]>();
 const AI_RATE_WINDOW_MS = 60_000;
@@ -190,16 +232,23 @@ app.post('/api/ask-law', requireFirebaseAuth, aiRateLimit, async (req, res) => {
   }
 });
 
-// ---------- Static & Vite Middleware Setup ----------
+// ---------- Node.js / Cloudflare Workers Runtime ----------
 
-const publicDir = path.resolve(process.cwd(), 'public');
-if (fs.existsSync(publicDir)) {
-  app.use(express.static(publicDir));
+const isWorkerRuntime = process.env.MIP_WORKER_RUNTIME === 'true';
+
+if (!isWorkerRuntime) {
+  const publicDir = path.resolve(process.cwd(), 'public');
+  if (fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir));
+  }
 }
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
-  if (!isProd) {
+
+  // Cloudflare Workers serves the built frontend through its Static Assets binding.
+  // The Express app handles API requests only in Worker mode.
+  if (!isWorkerRuntime && !isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
@@ -209,7 +258,7 @@ async function startServer() {
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
+  } else if (!isWorkerRuntime) {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
@@ -219,7 +268,7 @@ async function startServer() {
 
   const port = Number(process.env.PORT || 3000);
   app.listen(port, '0.0.0.0', () => {
-    console.log(`MIP SENTINEL server listening on http://0.0.0.0:${port}`);
+    console.log(`MIP SENTINEL server listening on port ${port}`);
   });
 }
 
