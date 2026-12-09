@@ -77,9 +77,24 @@ jobs:
           WORKER_URL: ${{ steps.deploy.outputs.worker_url }}
         run: |
           echo "Checking $WORKER_URL/health"
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/health"
-          echo
-          STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/ai/status")"
+          HEALTH_STATUS="000"
+          for attempt in $(seq 1 10); do
+            HEALTH_STATUS="$(curl --silent --show-error --output /tmp/moip-health.json --write-out '%{http_code}' "$WORKER_URL/health" || true)"
+            if [ "$HEALTH_STATUS" = "200" ]; then
+              cat /tmp/moip-health.json
+              break
+            fi
+            echo "Health check attempt $attempt/10 returned HTTP $HEALTH_STATUS; waiting for Worker edge propagation..."
+            sleep 3
+          done
+          test "$HEALTH_STATUS" = "200" || { echo "Health endpoint did not return HTTP 200 after retries (last status: $HEALTH_STATUS)"; cat /tmp/moip-health.json || true; exit 1; }
+          STATUS="000"
+          for attempt in $(seq 1 5); do
+            STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/ai/status" || true)"
+            [ "$STATUS" = "401" ] && break
+            echo "Protected API check attempt $attempt/5 returned HTTP $STATUS; retrying..."
+            sleep 2
+          done
           test "$STATUS" = "401" || { echo "Expected protected API HTTP 401, got $STATUS"; exit 1; }
           echo "Protected API gate: HTTP 401 (PASS)"
           echo "DEPLOYMENT_AND_SMOKE_TESTS=PASS"
