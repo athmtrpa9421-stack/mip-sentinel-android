@@ -484,7 +484,7 @@ export default function App() {
   // Native Mobile View (< 1024px in Auto, or forced Mobile on mobile device)
   if (effectiveView === 'mobile') {
     return (
-      <div className="min-h-screen flex flex-col bg-[#f3f6fb] text-[#162436] overflow-x-hidden pb-16">
+      <div className="mip-scenic-shell min-h-screen flex flex-col text-[#162436] overflow-x-hidden pb-16">
         {adminModal}
         <Header
           activeTab={activeTab}
@@ -508,7 +508,7 @@ export default function App() {
           effectiveView="mobile"
         />
 
-        <main className="flex-1 w-full px-3.5 py-4">{activeContent}</main>
+        <main className="mip-scenic-workspace flex-1 w-full px-3.5 py-4">{activeContent}</main>
 
         <footer className="border-t-2 border-[#d1a64b] bg-[#142b4a] py-4 px-4 text-xs text-slate-200">
           <div className="font-bold tracking-tight text-white">
@@ -532,7 +532,7 @@ export default function App() {
 
   // Desktop Dashboard View (Collapsible Sidebar + Workspace Toolbar + Fluid Multi-Column Canvas)
   return (
-    <div className="min-h-screen flex flex-col bg-[#f3f6fb] text-[#162436]">
+    <div className="mip-scenic-shell min-h-screen flex flex-col text-[#162436]">
       {adminModal}
       <Header
         activeTab={activeTab}
@@ -580,7 +580,7 @@ export default function App() {
             onToggleSidebarCollapse={() => setSidebarCollapsed((c) => !c)}
           />
 
-          <main className="flex-1 w-full px-4 py-6 sm:px-6 lg:px-8">{activeContent}</main>
+          <main className="mip-scenic-workspace flex-1 w-full px-4 py-6 sm:px-6 lg:px-8">{activeContent}</main>
 
           <footer className="border-t-2 border-[#d1a64b] bg-[#142b4a] py-5 px-4 sm:px-6 lg:px-8 text-xs text-slate-200">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
