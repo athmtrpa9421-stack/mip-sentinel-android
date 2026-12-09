@@ -248,6 +248,21 @@ async function isStaffAllowed(token: string, email: string): Promise<boolean> {
   return true;
 }
 
+export async function authenticateFirebaseToken(token: string): Promise<FirebaseIdTokenClaims> {
+  const decoded = await verifyFirebaseIdToken(token);
+  const email = (decoded.email || '').trim().toLowerCase();
+  const isBootstrapAdmin = email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+
+  if (!isBootstrapAdmin && !(await isStaffAllowed(token, email))) {
+    throw new AuthVerificationError(
+      'သင့် Gmail အကောင့်ကို ဝန်ထမ်းဝင်ရောက်ခွင့်စာရင်းတွင် အတည်ပြုထားခြင်း မရှိသေးပါ။',
+      403
+    );
+  }
+
+  return decoded;
+}
+
 export async function requireFirebaseAuth(
   req: AuthenticatedRequest,
   res: express.Response,
@@ -266,17 +281,7 @@ export async function requireFirebaseAuth(
   }
 
   try {
-    const decoded = await verifyFirebaseIdToken(token);
-    const email = (decoded.email || '').trim().toLowerCase();
-    const isBootstrapAdmin = email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
-    if (!isBootstrapAdmin && !(await isStaffAllowed(token, email))) {
-      res.status(403).json({
-        error: 'သင့် Gmail အကောင့်ကို ဝန်ထမ်းဝင်ရောက်ခွင့်စာရင်းတွင် အတည်ပြုထားခြင်း မရှိသေးပါ။',
-      });
-      return;
-    }
-
-    req.firebaseUser = decoded;
+    req.firebaseUser = await authenticateFirebaseToken(token);
     next();
   } catch (error) {
     const statusCode =
