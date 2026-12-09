@@ -1,0 +1,80 @@
+name: Deploy MOIP SENTINEL Phase 1 Preview
+
+on:
+  push:
+    branches:
+      - phase1-ai-foundation
+    paths:
+      - "worker.ts"
+      - "server/**"
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.*"
+      - "wrangler.jsonc"
+      - ".github/workflows/phase1-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moip-sentinel-phase1-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Build, verify, and deploy isolated preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Phase 1 branch
+        uses: actions/checkout@v4
+        with:
+          ref: phase1-ai-foundation
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Worker TypeScript check
+        run: npm run lint:worker
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Prepare dry-run secret placeholder
+        run: printf 'GEMINI_API_KEY=ci-placeholder\n' > .dev.vars
+
+      - name: Verify Worker bundle
+        run: npx wrangler@latest deploy --dry-run --name mip-sentinel-phase1-preview
+
+      - name: Run Worker smoke tests
+        run: npm run test:worker:smoke
+
+      - name: Deploy isolated Phase 1 Preview Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          npx wrangler@latest deploy --name mip-sentinel-phase1-preview
+
+      - name: Verify preview health and authentication gate
+        run: |
+          WORKER_URL="https://mip-sentinel-phase1-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
+          test -n "${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}" || { echo "Missing repository variable CLOUDFLARE_WORKERS_SUBDOMAIN"; exit 1; }
+          HEALTH_STATUS="$(curl --silent --show-error --output /tmp/moip-health.json --write-out '%{http_code}' "$WORKER_URL/health" || true)"
+          test "$HEALTH_STATUS" = "200" || { echo "Preview health check failed: HTTP $HEALTH_STATUS"; cat /tmp/moip-health.json || true; exit 1; }
+          cat /tmp/moip-health.json
+          STATUS="$(curl --silent --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/ai/status" || true)"
+          test "$STATUS" = "401" || { echo "Expected protected API HTTP 401, got $STATUS"; exit 1; }
+          echo "Preview health and auth gate: PASS"
