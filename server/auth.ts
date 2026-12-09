@@ -1,6 +1,8 @@
 import type express from 'express';
 import firebaseConfig from '../firebase-applet-config.json';
 
+const BOOTSTRAPPED_ADMIN_EMAIL = 'aungthuheinath1431999@gmail.com';
+
 export interface FirebaseIdTokenClaims {
   uid: string;
   sub: string;
@@ -199,21 +201,47 @@ async function verifyFirebaseIdToken(token: string): Promise<FirebaseIdTokenClai
   return { ...claims, uid: claims.sub };
 }
 
-function getAllowedStaffEmailSet(): Set<string> {
-  const raw = process.env.ALLOWED_STAFF_EMAILS?.trim();
-  if (!raw) {
-    throw new AuthVerificationError('Staff access allowlist is not configured.', 503);
+async function isStaffAllowed(token: string, email: string): Promise<boolean> {
+  const projectId = encodeURIComponent(firebaseConfig.projectId);
+  const databaseId = encodeURIComponent(firebaseConfig.firestoreDatabaseId);
+  const baseUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+
+  let configResponse: Response;
+  try {
+    configResponse = await fetch(`${baseUrl}/appConfig/accessControl`, { headers });
+  } catch {
+    throw new AuthVerificationError('Staff access verification service is unavailable.', 503);
   }
 
-  const emails = raw
-    .split(',')
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (emails.length === 0) {
-    throw new AuthVerificationError('Staff access allowlist is not configured.', 503);
+  // Match the Android app's current access policy: a missing config or disabled
+  // allowlist permits any verified account; the bootstrap administrator bypasses it.
+  if (configResponse.status === 404) return true;
+  if (!configResponse.ok) {
+    throw new AuthVerificationError('Staff access configuration could not be verified.', 503);
   }
-  return new Set(emails);
+
+  const configDocument = (await configResponse.json()) as {
+    fields?: { allowlistEnabled?: { booleanValue?: boolean } };
+  };
+  const allowlistEnabled = configDocument.fields?.allowlistEnabled?.booleanValue === true;
+  if (!allowlistEnabled) return true;
+
+  let staffResponse: Response;
+  try {
+    staffResponse = await fetch(
+      `${baseUrl}/allowedEmails/${encodeURIComponent(email.toLowerCase())}`,
+      { headers }
+    );
+  } catch {
+    throw new AuthVerificationError('Staff access verification service is unavailable.', 503);
+  }
+
+  if (staffResponse.status === 404) return false;
+  if (!staffResponse.ok) {
+    throw new AuthVerificationError('Staff allowlist membership could not be verified.', 503);
+  }
+  return true;
 }
 
 export async function requireFirebaseAuth(
@@ -235,10 +263,11 @@ export async function requireFirebaseAuth(
 
   try {
     const decoded = await verifyFirebaseIdToken(token);
-    const allowlist = getAllowedStaffEmailSet();
-    if (!allowlist.has((decoded.email || '').trim().toLowerCase())) {
+    const email = (decoded.email || '').trim().toLowerCase();
+    const isBootstrapAdmin = email === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
+    if (!isBootstrapAdmin && !(await isStaffAllowed(token, email))) {
       res.status(403).json({
-        error: 'သင့် Gmail အကောင့်သည် ခွင့်ပြုဝန်ထမ်းစာရင်း (ALLOWED_STAFF_EMAILS) ထဲတွင် မပါဝင်ပါ။',
+        error: 'သင့် Gmail အကောင့်ကို ဝန်ထမ်းဝင်ရောက်ခွင့်စာရင်းတွင် အတည်ပြုထားခြင်း မရှိသေးပါ။',
       });
       return;
     }
