@@ -7,12 +7,13 @@ This branch prepares the existing MIP SENTINEL React/Vite frontend and Express A
 - Cloudflare Worker entry: `worker.ts`, using the native Workers Fetch API router; the Node/Express server remains isolated in `server.ts` and `server/app.ts`.
 - Worker configuration: `wrangler.jsonc`; Vite output is served through the Workers Static Assets binding.
 - Worker routes preserve the existing API paths and request/response shapes while avoiding Express/body-parser in the Worker bundle.
-- Worker runtime skips Node-only Vite/static-file middleware; the Node development server path remains available.
+- The Worker imports only the shared authentication and AI service modules; Vite, Express, and Node static-file startup remain isolated in the Node development/server entrypoint.
 - Firebase ID tokens are verified with RS256 using Google's rotating Firebase signing JWKs. Signature, issuer, audience, subject, expiry, issue time, auth time, and verified-email claim are checked.
 - Staff access follows the app's current Firestore `appConfig/accessControl` and `allowedEmails` policy using the caller's Firebase ID token. The bootstrap administrator retains the existing bypass.
 - Explicit CORS origins cover Android Capacitor WebView and local development; wildcard credentialed CORS is not used.
 - Worker JSON input is streamed and capped at 3 MB; document images and audio are capped at 2 MB to reduce CPU/memory pressure on the Free plan. The Android UI compresses images and records audio at a lower bitrate.
 - Gemini API key is declared as a required Cloudflare secret. It is never stored in Vite variables or source control.
+- The current in-memory AI rate limiter is best-effort per Worker isolate, not a globally consistent quota gate.
 - A local Worker smoke test checks health, SPA assets, unauthenticated API rejection, and Android CORS preflight.
 
 ## Deliberate non-changes
