@@ -13,6 +13,7 @@ This branch prepares the existing MIP SENTINEL React/Vite frontend and Express A
 - Explicit CORS origins cover Android Capacitor WebView and local development; wildcard credentialed CORS is not used.
 - Worker JSON input is streamed and capped at 3 MB; document images and audio are capped at 2 MB to reduce CPU/memory pressure on the Free plan. The Android UI compresses images and records audio at a lower bitrate.
 - Gemini API key is declared as a required Cloudflare secret. It is never stored in Vite variables or source control.
+- The vulnerable Firebase transitive gRPC dependency is pinned to patched `@grpc/grpc-js` 1.14.7; the production dependency audit passes without downgrading Firebase.
 - The current in-memory AI rate limiter is best-effort per Worker isolate, not a globally consistent quota gate.
 - A local Worker smoke test checks health, SPA assets, unauthenticated API rejection, and Android CORS preflight.
 
