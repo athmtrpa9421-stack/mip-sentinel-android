@@ -41,3 +41,6 @@ jobs:
 
       - name: Bundle Worker without deploying
         run: npx wrangler@latest deploy --dry-run
+
+      - name: Run Worker runtime smoke tests
+        run: npm run test:worker:smoke
