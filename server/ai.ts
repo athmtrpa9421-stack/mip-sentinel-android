@@ -122,8 +122,8 @@ export function getTtsClient(): GoogleGenAI {
   if (!cachedTtsAi || cachedTtsKey !== apiKey) {
     cachedTtsAi = new GoogleGenAI({
       apiKey,
-      apiVersion: 'v1beta',
       httpOptions: {
+        apiVersion: 'v1beta',
         headers: {
           'User-Agent': 'aistudio-build',
         },
@@ -481,47 +481,51 @@ export async function runAiTts(params: { text: string; languageHint?: string }) 
     throw err;
   }
 
-  let response;
+  const style =
+    params.languageHint === 'en'
+      ? 'Clear, polite official government desk officer'
+      : 'Clear, calm, respectful Myanmar-language official announcer';
+
   try {
-    response = await ttsAi.models.generateContent({
+    const interaction = await ttsAi.interactions.create({
       model: MODEL_TTS,
-      contents: [
+      input: [
         {
-          role: 'user',
-          parts: [
+          type: 'user_input',
+          content: [
             {
+              type: 'text',
               text: cleanText,
-              speechMetadata: {
-                style:
-                  params.languageHint === 'en'
-                    ? 'Clear, polite official government desk officer'
-                    : 'Clear, calm, respectful official announcer',
-              },
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style,
+                },
+              ],
             },
           ],
         },
       ],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Kore' },
-          },
-        },
+      response_format: { type: 'audio' },
+      generation_config: {
+        speech_config: [{ voice: 'Kore' }],
       },
     });
+
+    const base64Audio = interaction.output_audio?.data;
+    if (!base64Audio) {
+      const err = new Error('Gemini TTS returned no audio payload.') as Error & { statusCode?: number };
+      err.statusCode = 502;
+      throw err;
+    }
+
+    return {
+      audioBase64: base64Audio,
+      mimeType: 'audio/wav',
+    };
   } catch (err) {
     throw parseGeminiError(err);
   }
-
-  const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!base64Audio) {
-    throw new Error('အသံဖိုင် ထုတ်လုပ်မှု မအောင်မြင်ပါ။');
-  }
-  return {
-    audioBase64: base64Audio,
-    mimeType: 'audio/wav',
-  };
 }
 
 export async function runLawAskAi(params: { question: string; contextText: string }) {

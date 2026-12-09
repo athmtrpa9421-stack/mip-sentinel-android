@@ -146,6 +146,7 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
   const [triageLoading, setTriageLoading] = useState(false);
   const [triageError, setTriageError] = useState<string | null>(null);
   const [triageResult, setTriageResult] = useState<AiTriageResult | null>(null);
+  const [triageTiming, setTriageTiming] = useState<{ authentication: number; bodyParsing: number; geminiGeneration: number; total: number } | null>(null);
 
   // Voice Input & TTS Audio Playback
   const [isRecording, setIsRecording] = useState(false);
@@ -202,6 +203,7 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
       return;
     }
     setTriageLoading(true);
+    setTriageTiming(null);
     try {
       const res = await api.runAiTriage({
         caseDescription: caseInput.trim(),
@@ -210,6 +212,7 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
         language,
       });
       setTriageResult(res.result);
+      setTriageTiming(res.meta?.timingMs || null);
     } catch (err) {
       setTriageError(
         err instanceof Error
@@ -744,6 +747,13 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
           {/* Structured AI Triage Output */}
           {triageResult && (
             <section className="rounded-xl border border-[#dfe7f0] bg-white p-4 @2xl:p-6 space-y-5">
+              {triageTiming && (
+                <p className="text-xs text-slate-500" role="status">
+                  {language === 'my'
+                    ? `စိစစ်ချိန် — စုစုပေါင်း ${(triageTiming.total / 1000).toFixed(1)}s၊ Gemini ${(triageTiming.geminiGeneration / 1000).toFixed(1)}s`
+                    : `Processing time — total ${(triageTiming.total / 1000).toFixed(1)}s, Gemini ${(triageTiming.geminiGeneration / 1000).toFixed(1)}s`}
+                </p>
+              )}
               <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between border-b border-[#dfe7f0] pb-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

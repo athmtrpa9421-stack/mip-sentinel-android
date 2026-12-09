@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - cloudflare-workers-migration
+      - phase1-ai-foundation
   pull_request:
     branches:
       - main
