@@ -1,0 +1,36 @@
+# Cloudflare Workers Migration — Engineering Notes
+
+## Scope
+This branch prepares the existing MIP SENTINEL React/Vite frontend and Express AI API for deployment on Cloudflare Workers without changing the main branch.
+
+## Current implementation
+- Cloudflare Worker entry: `worker.ts`, using Cloudflare's documented Express Node adapter.
+- Worker configuration: `wrangler.jsonc`; Vite output is served through the Workers Static Assets binding.
+- Express app keeps the existing API route paths and request/response shapes.
+- Worker runtime skips Node-only Vite/static-file middleware; the Node development server path remains available.
+- Firebase ID tokens are verified with RS256 using Google's rotating Firebase signing JWKs. Signature, issuer, audience, subject, expiry, issue time, auth time, and verified-email claim are checked.
+- Staff access follows the app's current Firestore `appConfig/accessControl` and `allowedEmails` policy using the caller's Firebase ID token. The bootstrap administrator retains the existing bypass.
+- Explicit CORS origins cover Android Capacitor WebView and local development; wildcard credentialed CORS is not used.
+- Gemini API key is declared as a required Cloudflare secret. It is never stored in Vite variables or source control.
+- A local Worker smoke test checks health, SPA assets, unauthenticated API rejection, and Android CORS preflight.
+
+## Deliberate non-changes
+- Existing Gemini model IDs and AI prompt/schema definitions are preserved.
+- Existing Firestore data model and rules are not migrated or rewritten.
+- Main branch is not modified by this migration branch.
+- No production deployment is performed from this branch.
+
+## Validation gates
+1. Worker-only TypeScript check.
+2. Vite production build.
+3. Wrangler Worker bundle dry-run.
+4. Local Wrangler runtime smoke tests.
+5. Authenticated Firebase/Firestore access tests using a real signed-in account.
+6. AI endpoint integration checks using the configured Gemini secret.
+7. Android APK build with the deployed Worker URL injected as `VITE_API_BASE_URL`.
+
+## Known repository issue
+The repository's existing whole-application `tsc --noEmit` check currently reports unrelated frontend type errors in KnowledgeTab/LearningHubTab and learning data definitions. The migration CI therefore type-checks the Worker backend separately while still running the full Vite production build. Those pre-existing frontend errors are not silently treated as Worker migration failures.
+
+## Deployment safety
+Production deployment must wait until all local/CI checks pass and the user has configured the Cloudflare secret through Wrangler's secure prompt. No secret value is to be committed or pasted into chat.
