@@ -5,6 +5,8 @@ import type {
   AiTriageResult,
 } from '../types.ts';
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\\/+$/, '');
+
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body) {
@@ -17,7 +19,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${idToken}`);
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(`${API_BASE_URL}${url}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(typeof data.error === 'string' ? data.error : `Request failed (${res.status})`);
