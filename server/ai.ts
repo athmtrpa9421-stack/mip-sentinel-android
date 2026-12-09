@@ -1,6 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
-const MODEL_CORE = 'gemini-4-hydrogen';
+const MODEL_CORE = 'gemini-3.8-flash';
 const MODEL_FALLBACK = 'gemini-3.1-flash-lite';
 const MODEL_TRANSCRIBE = 'gemini-3.5-transcribe';
 const MODEL_TTS = 'gemini-3.8-flash-lite-tts';
