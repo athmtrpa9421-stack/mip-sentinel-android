@@ -13,7 +13,8 @@
     "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
     "dev:worker": "npm run build && npx wrangler@latest dev",
     "deploy:worker": "npm run build && npx wrangler@latest deploy",
-    "check:worker": "npx wrangler@latest deploy --dry-run"
+    "check:worker": "npx wrangler@latest deploy --dry-run",
+    "test:worker:smoke": "bash scripts/smoke-worker.sh"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
