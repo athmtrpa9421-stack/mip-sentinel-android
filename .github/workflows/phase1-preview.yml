@@ -70,8 +70,7 @@ jobs:
 
       - name: Verify preview health and authentication gate
         run: |
-          WORKER_URL="https://mip-sentinel-phase1-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}.workers.dev"
-          test -n "${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}" || { echo "Missing repository variable CLOUDFLARE_WORKERS_SUBDOMAIN"; exit 1; }
+          WORKER_URL="https://mip-sentinel-phase1-preview.aungthuheinath1431999.workers.dev"
           HEALTH_STATUS="$(curl --silent --show-error --output /tmp/moip-health.json --write-out '%{http_code}' "$WORKER_URL/health" || true)"
           test "$HEALTH_STATUS" = "200" || { echo "Preview health check failed: HTTP $HEALTH_STATUS"; cat /tmp/moip-health.json || true; exit 1; }
           cat /tmp/moip-health.json
