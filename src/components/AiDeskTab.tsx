@@ -243,7 +243,7 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      const recorder = new MediaRecorder(stream, { mimeType });
+      const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
       audioChunksRef.current = [];
 
       recorder.ondataavailable = (ev) => {
@@ -254,6 +254,14 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(audioChunksRef.current, { type: mimeType });
         if (blob.size === 0) return;
+        if (blob.size > 2 * 1024 * 1024) {
+          setVoiceError(
+            language === 'my'
+              ? 'အသံမှတ်တမ်း 2MB ထက်ကျော်နေပါသည်။ အချိန်တိုအောင် ပြန်မှတ်တမ်းတင်ပါ။'
+              : 'Audio note exceeds 2 MB. Record a shorter note.'
+          );
+          return;
+        }
 
         setVoiceBusy(true);
         try {
@@ -336,12 +344,17 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
     }
 
     try {
-      const base64 = await blobToBase64(file);
+      const optimizedImage = await compressImageForAi(file);
+      const base64 = await blobToBase64(optimizedImage);
       setScanImageBase64(base64);
-      setScanMimeType(file.type || 'image/jpeg');
-      setScanPreviewUrl(URL.createObjectURL(file));
+      setScanMimeType(optimizedImage.type || 'image/jpeg');
+      setScanPreviewUrl(URL.createObjectURL(optimizedImage));
     } catch {
-      setScanError(language === 'my' ? 'ပုံဖိုင် ဖတ်ရှုမရပါ။' : 'Could not read image file.');
+      setScanError(
+        language === 'my'
+          ? 'ပုံဖိုင်ကို 2MB အောက်သို့ ချုံ့မရပါ။ ပိုသေးသော သို့မဟုတ် ပိုရှင်းသောပုံကို ရွေးပါ။'
+          : 'Could not compress the image below 2 MB. Choose a smaller or clearer image.'
+      );
     }
   }
 
@@ -1237,6 +1250,54 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
       )}
     </div>
   );
+}
+
+async function compressImageForAi(file: File): Promise<Blob> {
+  const maxBytes = 2 * 1024 * 1024;
+  if (file.size <= maxBytes) return file;
+
+  if (typeof createImageBitmap !== 'function') {
+    throw new Error('Image compression is not supported in this browser.');
+  }
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is not available for image compression.');
+
+    let maxDimension = 2400;
+    let quality = 0.9;
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const compressed = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => {
+            if (result) resolve(result);
+            else reject(new Error('Image compression failed.'));
+          },
+          'image/jpeg',
+          quality
+        );
+      });
+
+      if (compressed.size <= maxBytes) return compressed;
+      if (quality > 0.68) {
+        quality = Math.max(0.65, quality - 0.08);
+      } else {
+        maxDimension = Math.max(1000, Math.floor(maxDimension * 0.85));
+      }
+    }
+
+    throw new Error('Image remains larger than 2 MB after compression.');
+  } finally {
+    bitmap.close();
+  }
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
