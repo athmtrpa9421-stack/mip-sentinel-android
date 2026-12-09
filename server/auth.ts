@@ -218,9 +218,10 @@ async function isStaffAllowed(token: string, email: string): Promise<boolean> {
     throw new AuthVerificationError('Staff access verification service is unavailable.', 503);
   }
 
-  // Match the Android app's current access policy: a missing config or disabled
-  // allowlist permits any verified account; the bootstrap administrator bypasses it.
-  if (configResponse.status === 404) return true;
+  // Fail closed: only an explicitly enabled staff allowlist may authorize
+  // non-administrator accounts. The bootstrap administrator is handled separately
+  // in authenticateFirebaseToken and does not reach this function.
+  if (configResponse.status === 404) return false;
   if (!configResponse.ok) {
     throw new AuthVerificationError('Staff access configuration could not be verified.', 503);
   }
@@ -229,7 +230,7 @@ async function isStaffAllowed(token: string, email: string): Promise<boolean> {
     fields?: { allowlistEnabled?: { booleanValue?: boolean } };
   };
   const allowlistEnabled = configDocument.fields?.allowlistEnabled?.booleanValue === true;
-  if (!allowlistEnabled) return true;
+  if (!allowlistEnabled) return false;
 
   let staffResponse: Response;
   try {
