@@ -454,35 +454,35 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
   return (
     <div className="space-y-6">
       {/* Header Banner — Mobile-First High-Tech Immigration AI */}
-      <section className="rounded-xl border border-[#dfe7f0] bg-white p-4 @2xl:p-7 space-y-5">
+      <section className="mip-scenic-ai-hero rounded-xl border border-[#d1a64b]/70 p-4 @2xl:p-7 space-y-5">
         <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start @3xl:justify-between">
           <div className="space-y-2 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#27658c]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#f6d98e]">
               <Sparkles className="h-4 w-4 text-[#d1a64b]" aria-hidden="true" />
               <span>
                 {language === 'my'
-                  ? 'MIP SENTINEL · မိုဘိုင်းနှင့် ရုံးစားပွဲသုံး စမတ် AI'
-                  : 'MIP SENTINEL · Smart Immigration AI Copilot'}
+                  ? 'MOIP SENTINEL · မိုဘိုင်းနှင့် ရုံးစားပွဲသုံး စမတ် AI'
+                  : 'MOIP SENTINEL · Smart Immigration AI Copilot'}
               </span>
               <span aria-hidden="true">·</span>
               <span className="text-[#142b4a] font-semibold tracking-tight">
                 Architected by Aung Thu Hein
               </span>
             </div>
-            <h1 className="text-xl @2xl:text-2xl font-bold text-[#142b4a] leading-snug text-balance">
+            <h1 className="text-xl @2xl:text-2xl font-bold text-white leading-snug text-balance">
               {language === 'my'
-                ? 'MIP SENTINEL AI — အမှုစိစစ်၊ ကင်မရာစာရွက်စစ် နှင့် ကောင်တာဘာသာပြန်'
-                : 'MIP SENTINEL AI — Case Triage, Document Scan & Counter Interpreter'}
+                ? 'MOIP SENTINEL AI — အမှုစိစစ်၊ ကင်မရာစာရွက်စစ် နှင့် ကောင်တာဘာသာပြန်'
+                : 'MOIP SENTINEL AI — Case Triage, Document Scan & Counter Interpreter'}
             </h1>
-            <p className="text-xs @2xl:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs @2xl:text-sm text-slate-100 leading-relaxed">
               {language === 'my'
                 ? 'ဖုန်းဖြင့် တစ်ချက်နှိပ်ရုံဖြင့် မြန်မာနိုင်ငံ လဝက ဥပဒေ (၁၉/၂၀၂၆၊ ၁၉၈၂ နိုင်ငံသားဥပဒေ၊ ပုံစံ ၆၆/၆၊ eStay) များနှင့် ချိတ်ဆက်၍ အမှုစိစစ်ခြင်း၊ ဓာတ်ပုံရိုက်စစ်ဆေးခြင်းနှင့် နိုင်ငံခြားသားကောင်တာ ဘာသာပြန်ခြင်းတို့ကို လျင်မြန်တိကျစွာ ကူညီပေးပါသည်။'
                 : 'Designed for one-handed mobile phone or desktop use across township, airport, border, and seaport desks. Grounded in Myanmar statutory references while strictly honoring official Ministry SOP verification rules.'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#d1a64b]/60 bg-[#fdf8ec] p-3.5 text-xs text-slate-800 @3xl:max-w-xs shrink-0 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-[#142b4a]">
+          <div className="rounded-xl border border-[#e7c56e]/70 bg-[#081c36]/75 backdrop-blur-md p-3.5 text-xs text-white @3xl:max-w-xs shrink-0 space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-[#f6d98e]">
               <ShieldAlert className="h-4 w-4 text-[#9a6b13] shrink-0" aria-hidden="true" />
               <span>
                 {language === 'my' ? 'ကိုယ်ရေးအချက်အလက်နှင့် SOP စည်းမျဉ်း' : 'Privacy & SOP Rule'}
@@ -505,8 +505,8 @@ export default function AiDeskTab({ language, onSendToCaseDesk }: AiDeskTabProps
               {language === 'my' ? 'ဆာဗာ AI ချိတ်ဆက်မှု မပြည့်စုံသေးပါ — ' : 'AI Key Not Configured — '}
             </span>
             {language === 'my'
-              ? 'GEMINI_API_KEY ကို AI Studio Secrets တွင် ထည့်သွင်းထားမှသာ တိုက်ရိုက် AI ဝန်ဆောင်မှုများ အလုပ်လုပ်ပါမည်။'
-              : 'Configure GEMINI_API_KEY in AI Studio Secrets to enable live Gemini inference.'}
+              ? 'Cloudflare Worker ရှိ GEMINI_API_KEY Secret ကို စစ်ဆေးပါ။ Secret မရှိပါက AI ဝန်ဆောင်မှုများ အလုပ်မလုပ်နိုင်ပါ။'
+              : 'Check the GEMINI_API_KEY Worker Secret in Cloudflare to enable live Gemini inference.'}
           </div>
         )}
 
