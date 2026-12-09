@@ -33,6 +33,7 @@ const AI_MAX_REQ_PER_MIN = 25;
 const aiRateBuckets = new Map<string, number[]>();
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://mip-sentinel.aungthuheinath1431999.workers.dev',
   'https://localhost',
   'http://localhost',
   'capacitor://localhost',
